@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ujian Tengah Semester - Esai</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Mencegah seleksi teks pada soal agar tidak mudah di-copy */
+    .no-select {user-select: none;
+      -webkit-user-select: none;}
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased">
+
+  <!-- Header Sticky dengan Timer -->
+  <header class="bg-blue as like cloud-sm sticky top-0 z-50 border-b border-slate-200">
+    <div class="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center">
+      <div>
+        <h1 class="text-lg font-bold text-slate-900">Ujian Tengah Semester</h1>
+        <p class="text-xs text-slate-500">Durasi: 45 Menit | Jawablah dengan baik dan benar</p>
+      </div>
+      <div class="flex items-center gap-4">
+        <div id="status-simpan" class="text-xs text-emerald-600 font-medium hidden sm:block">
+          ✓ Tersimpan otomatis di perangkat
+        </div>
+        <div class="bg-red-50 border border-red-200 px-4 py-2 rounded-lg text-center">
+          <span class="block text-[10px] uppercase tracking-wider text-red-600 font-semibold">Sisa Waktu</span>
+          <span id="timer" class="text-xl font-mono font-bold text-red-700">45:00</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="max-w-4xl mx-auto px-4 py-8">
+    
+    <!-- Peringatan Anti-Cheat -->
+    <div id="alert-pelanggaran" class="hidden mb-6 bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg shadow-sm">
+      <div class="flex items-center">
+        <div class="text-amber-700 text-sm">
+          <strong>Peringatan Pengawasan:</strong> Anda terdeteksi meninggalkan halaman ujian sebanyak <span id="jumlah-pelanggaran" class="font-bold underline">0</span> kali. Aktivitas ini tercatat dan dikirim ke dosen.
+        </div>
+      </div>
+    </div>
+
+    <!-- Form Ujian -->
+    <form id="form-ujian" class="space-y-6">
+      
+      <!-- Identitas Mahasiswa -->
+      <section class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <h2 class="text-base font-bold text-slate-900 mb-4 border-b pb-2">Identitas Peserta Ujian</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap <span class="text-red-500">*</span></label>
+            <input type="text" id="nama" required placeholder="Masukkan nama sesuai absensi"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">NIM (Nomor Induk Mahasiswa) <span class="text-red-500">*</span></label>
+            <input type="text" id="nim" required placeholder="Contoh: 2024101001"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+        </div>
+      </section>
+
+      <!-- Container Soal (Di-generate otomatis oleh JavaScript) -->
+      <div id="container-soal" class="space-y-6"></div>
+
+      <!-- Tombol Submit -->
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-4">
+        <p class="text-xs text-slate-500">
+          Pastikan seluruh jawaban telah terisi sebelum menekan tombol kirim. Jawaban tidak dapat diubah setelah dikirim.
+        </p>
+        <button type="submit" id="btn-submit"
+          class="w-full sm:w-auto px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow transition">
+          Kirim Jawaban Ujian
+        </button>
+      </div>
+
+    </form>
+
+    <!-- Halaman Selesai -->
+    <div id="halaman-selesai" class="hidden bg-white p-8 rounded-xl shadow-sm border border-slate-200 text-center space-y-4">
+      <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-3xl font-bold">
+        ✓
+      </div>
+      <h2 class="text-2xl font-bold text-slate-900">Jawaban Berhasil Dikirim!</h2>
+      <p class="text-slate-600 max-w-md mx-auto">
+        Terima kasih, jawaban ujian Anda telah tercatat di sistem Google Sheets dosen. Anda dapat menutup halaman ini sekarang.
+      </p>
+    </div>
+
+  </main>
+
+  <script>
+    // ======================================================================
+    // 1. KONFIGURASI UTAMA (EDIT BAGIAN INI)
+    // ======================================================================
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxvIOwObkjaRxCzsLHaW2JUyWaLtzMmuE1HL2E9SRDfG-mBzqVIoIvrXRaD_MkKTSHM/exec";
+    const DURASI_MENIT = 45;
+
+    const daftarSoal = [
+      "Jelaskan apa yang dimaksud dengan auditing secara sederhana! (Jelaskan berdasarkan pemahaman anda)",
+      "Banyak orang beranggapan jika laporan keuangan salah, maka itu sepenuhnya adalah kesalahan auditor, padahal bisa saja hal tersebut disebabkan oleh manajemen perusahaan. Berdasarkan hal tersebut, jelaskan perbedaan tugas antara manajemen perusahaan dan auditor terkait laporan keuangan!",
+      "Apa yang dimaksud dengan asersi manajemen? Berikan satu contoh sederhana pada akun piutang usaha atau penjualan tentang bagaimana auditor memastikan bahwa angka yang dilaporkan manajemen itu benar!",
+      "Sebutkan dan jelaskan secara singkat lima prinsip dasar etika yang wajib dipatuhi oleh seorang auditor!",
+      "Dalam audit, kesalahan pencatatan dibagi menjadi error dan fraud. Sebutkan tiga unsur utama yang membuat suatu tindakan disebut sebagai fraud!",
+      "Jelaskan tiga faktor pemicu orang melakukan kecurangan menurut teori fraud triangle?",
+    ];
+
+    // =========================================================================
+    // 2. INISIALISASI HALAMAN & RENDER SOAL
+    // =========================================================================
+    const containerSoal = document.getElementById("container-soal");
+    let jumlahPelanggaran = parseInt(localStorage.getItem("ujian_pelanggaran") || "0");
+    let ujianSelesai = localStorage.getItem("ujian_selesai") === "true";
+
+    if (ujianSelesai) {
+      document.getElementById("form-ujian").classList.add("hidden");
+      document.getElementById("halaman-selesai").classList.remove("hidden");
+    }
+
+    // Render 7 Soal Esai
+    daftarSoal.forEach((teksSoal, index) => {
+      const nomor = index + 1;
+      const card = document.createElement("section");
+      card.className = "bg-white p-6 rounded-xl shadow-sm border border-slate-200";
+      card.innerHTML = `
+        <div class="mb-3 no-select">
+          <span class="inline-block bg-blue-100 text-blue-800 text-xs font-bold px-2.5 py-1 rounded mb-2">Soal ${nomor}</span>
+          <p class="text-slate-800 font-medium leading-relaxed">${teksSoal}</p>
+        </div>
+        <textarea id="j${nomor}" rows="5" required placeholder="Ketik jawaban Anda di sini (Copy-paste dinonaktifkan)..."
+          class="w-full p-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm leading-relaxed"></textarea>
+      `;
+      containerSoal.appendChild(card);
+    });
+
+    // =========================================================================
+    // 3. FITUR AUTO-SAVE & RESTORE DATA LOKAL
+    // =========================================================================
+    function muatDataTersimpan() {
+      if (localStorage.getItem("ujian_nama")) document.getElementById("nama").value = localStorage.getItem("ujian_nama");
+      if (localStorage.getItem("ujian_nim")) document.getElementById("nim").value = localStorage.getItem("ujian_nim");
+      
+      for (let i = 1; i <= 7; i++) {
+        const savedAns = localStorage.getItem(`ujian_j${i}`);
+        if (savedAns) document.getElementById(`j${i}`).value = savedAns;
+      }
+
+      if (jumlahPelanggaran > 0) {
+        document.getElementById("alert-pelanggaran").classList.remove("hidden");
+        document.getElementById("jumlah-pelanggaran").innerText = jumlahPelanggaran;
+      }
+    }
+
+    function simpanDataLokal() {
+      localStorage.setItem("ujian_nama", document.getElementById("nama").value);
+      localStorage.setItem("ujian_nim", document.getElementById("nim").value);
+      for (let i = 1; i <= 7; i++) {
+        localStorage.setItem(`ujian_j${i}`, document.getElementById(`j${i}`).value);
+      }
+      
+      const indikator = document.getElementById("status-simpan");
+      indikator.innerText = "Menyimpan...";
+      setTimeout(() => {
+        indikator.innerText = "✓ Tersimpan otomatis di perangkat";
+      }, 600);
+    }
+
+    document.getElementById("form-ujian").addEventListener("input", simpanDataLokal);
+    muatDataTersimpan();
+
+    // =========================================================================
+    // 4. FITUR KEAMANAN (ANTI COPY-PASTE & DETEKSI PINDAH TAB)
+    // =========================================================================
+    // Blokir Klik Kanan
+    document.addEventListener("contextmenu", e => e.preventDefault());
+
+    // Blokir Copy, Cut, Paste pada seluruh input jawaban
+    document.querySelectorAll("textarea").forEach(area => {
+      area.addEventListener("paste", e => {
+        e.preventDefault();
+        alert("Fitur Paste dinonaktifkan selama ujian berlangsung. Silakan ketik jawaban Anda sendiri.");
+      });
+      area.addEventListener("copy", e => e.preventDefault());
+      area.addEventListener("cut", e => e.preventDefault());
+    });
+
+    // Deteksi Pindah Tab / Minimize Browser
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && !ujianSelesai) {
+        jumlahPelanggaran++;
+        localStorage.setItem("ujian_pelanggaran", jumlahPelanggaran);
+        document.getElementById("alert-pelanggaran").classList.remove("hidden");
+        document.getElementById("jumlah-pelanggaran").innerText = jumlahPelanggaran;
+      }
+    });
+
+    // =========================================================================
+    // 5. TIMER HITUNG MUNDUR 45 MENIT (TAHAN REFRESH)
+    // =========================================================================
+    let waktuSelesai = localStorage.getItem("ujian_waktu_selesai");
+    if (!waktuSelesai) {
+      waktuSelesai = Date.now() + (DURASI_MENIT * 60 * 1000);
+      localStorage.setItem("ujian_waktu_selesai", waktuSelesai);
+    }
+
+    const timerInterval = setInterval(() => {
+      if (ujianSelesai) {
+        clearInterval(timerInterval);
+        return;
+      }
+
+      const sisaMs = waktuSelesai - Date.now();
+      if (sisaMs <= 0) {
+        clearInterval(timerInterval);
+        document.getElementById("timer").innerText = "00:00";
+        alert("Waktu ujian telah habis! Jawaban Anda akan dikirim otomatis.");
+        kirimJawaban(true);
+      } else {
+        const menit = Math.floor(sisaMs / 60000);
+        const detik = Math.floor((sisaMs % 60000) / 1000);
+        document.getElementById("timer").innerText = 
+          `${String(menit).padStart(2, '0')}:${String(detik).padStart(2, '0')}`;
+      }
+    }, 1000);
+
+    // =========================================================================
+    // 6. PENGIRIMAN DATA KE GOOGLE SHEETS
+    // =========================================================================
+    function kirimJawaban(isAutoSubmit = false) {
+      const btn = document.getElementById("btn-submit");
+      btn.disabled = true;
+      btn.innerText = "Mengirim Jawaban...";
+      btn.classList.add("opacity-50", "cursor-not-allowed");
+
+      const payload = {
+        nama: document.getElementById("nama").value || "Tidak diisi (Auto-submit)",
+        nim: document.getElementById("nim").value || "000000",
+        pelanggaran: jumlahPelanggaran,
+        j1: document.getElementById("j1").value || "-",
+        j2: document.getElementById("j2").value || "-",
+        j3: document.getElementById("j3").value || "-",
+        j4: document.getElementById("j4").value || "-",
+        j5: document.getElementById("j5").value || "-",
+        j6: document.getElementById("j6").value || "-",
+        j7: document.getElementById("j7").value || "-"
+      };
+
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors", // Penting untuk menghindari blokir CORS Google Apps Script
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+      })
+      .then(() => {
+        ujianSelesai = true;
+        localStorage.setItem("ujian_selesai", "true");
+        document.getElementById("form-ujian").classList.add("hidden");
+        document.getElementById("halaman-selesai").classList.remove("hidden");
+        window.scrollTo(0, 0);
+      })
+      .catch(error => {
+        alert("Terjadi gangguan jaringan saat mengirim. Jangan tutup halaman ini dan klik Kirim ulang.");
+        btn.disabled = false;
+        btn.innerText = "Kirim Ulang Jawaban";
+        btn.classList.remove("opacity-50", "cursor-not-allowed");
+      });
+    }
+
+    document.getElementById("form-ujian").addEventListener("submit", function(e) {
+      e.preventDefault();
+      if (confirm("Apakah Anda yakin ingin mengakhiri ujian dan mengirim semua jawaban?")) {
+        kirimJawaban(false);
+      }
+    });
+  </script>
+</body>
+</html>
